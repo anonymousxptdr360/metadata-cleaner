@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metadata Cleaner - StopBordo</title>
+<link rel="icon" href="https://stopbordo.odoo.com/web/image/website/1/logo/StopBordo?unique=da5f2a5">
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f5;
+  --bg-card: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #555555;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --border: #e0e0e0;
+  --shadow: 0 4px 6px rgba(0,0,0,0.1);
+  --shadow-hover: 0 8px 12px rgba(0,0,0,0.15);
+  --danger: #ef4444;
+  --success: #10b981;
+  --warning: #f59e0b;
+}
+body[data-theme="dark"] {
+  --bg-primary: #1a1a1a;
+  --bg-secondary: #2d2d2d;
+  --bg-card: #2d2d2d;
+  --text-primary: #ffffff;
+  --text-secondary: #b0b0b0;
+  --accent: #818cf8;
+  --accent-hover: #6366f1;
+  --border: #404040;
+  --shadow: 0 4px 6px rgba(0,0,0,0.3);
+  --shadow-hover: 0 8px 12px rgba(0,0,0,0.4);
+}
+body[data-theme="sobriete"] {
+  --bg-primary: #1a2332;
+  --bg-secondary: #233042;
+  --bg-card: #233042;
+  --text-primary: #e8e8e8;
+  --text-secondary: #a0a0a0;
+  --accent: #60a5fa;
+  --accent-hover: #3b82f6;
+  --border: #374a5f;
+  --shadow: 0 4px 6px rgba(0,0,0,0.3);
+  --shadow-hover: 0 8px 12px rgba(0,0,0,0.4);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition: all 0.3s ease;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#mc-fatal {
+  display: none;
+  background: var(--danger);
+  color: #ffffff;
+  padding: 1rem 2rem;
+  font-weight: 600;
+  text-align: center;
+}
+header {
+  background: var(--bg-card);
+  box-shadow: var(--shadow);
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.header-left { display: flex; align-items: center; gap: 1rem; }
+.header-left img { height: 50px; width: auto; }
+.header-left h1 { font-size: 1.5rem; color: var(--accent); }
+.header-right { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.lang-selector { display: flex; gap: 0.5rem; align-items: center; }
+.lang-btn {
+  background: none;
+  border: 2px solid transparent;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1.5rem;
+  transition: all 0.2s;
+}
+.lang-btn.active { border-color: var(--accent); background: var(--bg-secondary); }
+.lang-btn:hover { transform: scale(1.1); }
+.theme-selector { display: flex; gap: 0.5rem; }
+.theme-btn {
+  background: var(--bg-secondary);
+  border: 2px solid var(--border);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: all 0.2s;
+  font-weight: 500;
+}
+.theme-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.theme-btn:hover:not(.active) { background: var(--bg-card); border-color: var(--accent); }
+main { flex: 1; padding: 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+.tabs { display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; flex-wrap: wrap; }
+.tab-btn {
+  background: none;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 8px 8px 0 0;
+  transition: all 0.2s;
+}
+.tab-btn.active { background: var(--bg-card); color: var(--accent); border-bottom: 3px solid var(--accent); }
+.tab-btn:hover:not(.active) { background: var(--bg-secondary); }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.3s; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.drop-zone {
+  background: var(--bg-card);
+  border: 3px dashed var(--border);
+  border-radius: 16px;
+  padding: 4rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: var(--shadow);
+}
+.drop-zone:hover { border-color: var(--accent); box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+.drop-zone.dragover { border-color: var(--accent); background: var(--bg-secondary); transform: scale(1.02); }
+.drop-zone-icon { font-size: 4rem; margin-bottom: 1rem; }
+.drop-zone h2 { font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-primary); }
+.drop-zone p { color: var(--text-secondary); margin-bottom: 1rem; }
+.info-box {
+  background: var(--bg-secondary);
+  border-left: 4px solid var(--accent);
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin: 1.5rem 0;
+  box-shadow: var(--shadow);
+}
+.info-box h3 { color: var(--accent); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+.info-box p { color: var(--text-secondary); line-height: 1.6; }
+.info-box ul { margin-top: 0.5rem; margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.8; }
+.options-container { background: var(--bg-card); border-radius: 12px; padding: 1.5rem; margin: 1.5rem 0; box-shadow: var(--shadow); }
+.options-container h3 { color: var(--text-primary); margin-bottom: 1rem; font-size: 1.25rem; }
+.options-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.option-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.option-item:hover { background: var(--bg-card); box-shadow: var(--shadow); }
+.option-item input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; accent-color: var(--accent); }
+.option-item label { cursor: pointer; flex: 1; }
+.option-desc { font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem; }
+.files-list { margin-top: 2rem; }
+.file-item {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.file-info { display: flex; align-items: center; gap: 1rem; flex: 1; }
+.file-icon { font-size: 2.5rem; }
+.file-details h4 { font-size: 1.1rem; color: var(--text-primary); margin-bottom: 0.25rem; }
+.file-details p { color: var(--text-secondary); font-size: 0.9rem; }
+.file-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #dc2626; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.metadata-viewer { background: var(--bg-card); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow); margin-top: 1.5rem; overflow-x: auto; }
+.metadata-viewer h3 { margin-bottom: 1rem; color: var(--text-primary); }
+.metadata-viewer h4 { margin: 1.25rem 0 0.5rem; color: var(--accent); }
+.metadata-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+.metadata-table th, .metadata-table td { padding: 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+.metadata-table th { background: var(--bg-secondary); font-weight: 600; color: var(--text-primary); }
+.metadata-table td { color: var(--text-secondary); word-break: break-word; }
+.metadata-table tr:hover { background: var(--bg-secondary); }
+footer { background: var(--bg-card); padding: 2rem; text-align: center; box-shadow: 0 -2px 4px rgba(0,0,0,0.1); margin-top: 3rem; }
+.footer-content { display: flex; justify-content: center; align-items: center; gap: 2rem; flex-wrap: wrap; }
+.footer-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.footer-link:hover { background: var(--bg-secondary); color: var(--accent); }
+.footer-link svg { width: 24px; height: 24px; }
+.progress-bar { width: 100%; height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; margin-top: 0.5rem; }
+.progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  box-shadow: var(--shadow-hover);
+  border-left: 4px solid var(--accent);
+  animation: slideIn 0.3s;
+  z-index: 1000;
+  max-width: 90vw;
+}
+@keyframes slideIn {
+  from { transform: translateX(400px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--danger); }
+.toast.warning { border-left-color: var(--warning); }
+@media (max-width: 768px) {
+  header { flex-direction: column; text-align: center; }
+  .header-left { flex-direction: column; }
+  .header-right { justify-content: center; }
+  main { padding: 1rem; }
+  .drop-zone { padding: 2rem 1rem; }
+  .file-item { flex-direction: column; align-items: stretch; }
+  .file-actions { justify-content: center; }
+}
+</style>
+</head>
+<body data-theme="light">
+
+<div id="mc-fatal"></div>
+
+<header>
+  <div class="header-left">
+    <img src="https://stopbordo.odoo.com/web/image/website/1/logo/StopBordo?unique=da5f2a5" alt="StopBordo">
+    <h1 data-i18n="app_title">Metadata Cleaner</h1>
+  </div>
+  <div class="header-right">
+    <div class="lang-selector">
+      <button type="button" class="lang-btn active" data-lang="fr" title="Français">🇫🇷</button>
+      <button type="button" class="lang-btn" data-lang="en" title="English">🇬🇧</button>
+      <button type="button" class="lang-btn" data-lang="es" title="Español">🇪🇸</button>
+    </div>
+    <div class="theme-selector">
+      <button type="button" class="theme-btn" data-theme="light" data-i18n="theme_light">Clair</button>
+      <button type="button" class="theme-btn" data-theme="dark" data-i18n="theme_dark">Sombre</button>
+      <button type="button" class="theme-btn" data-theme="sobriete" data-i18n="theme_sober">Sobre</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="clean" data-i18n="tab_clean">🧹 Nettoyer</button>
+    <button type="button" class="tab-btn" data-tab="view" data-i18n="tab_view">🔍 Visualiser les métadonnées</button>
+  </div>
+
+  <div class="tab-content active" id="clean-tab">
+    <div class="info-box">
+      <h3>💡 <span data-i18n="info_title">Pourquoi nettoyer vos fichiers ?</span></h3>
+      <p data-i18n="info_desc">Vos fichiers contiennent bien plus que ce que vous voyez ! Les métadonnées peuvent inclure votre position GPS, le nom de l'auteur, l'historique des modifications, les annotations, les scripts cachés et bien plus encore. Même la fonction « Supprimer les détails » de Windows ne supprime pas tout !</p>
+      <ul>
+        <li data-i18n="info_item1">📍 Données de localisation (GPS) sur les photos</li>
+        <li data-i18n="info_item2">👤 Informations sur l'auteur et le créateur</li>
+        <li data-i18n="info_item3">📝 Commentaires, annotations et historique</li>
+        <li data-i18n="info_item4">⚠️ Scripts et macros cachés (potentiellement dangereux)</li>
+        <li data-i18n="info_item5">🕒 Dates de création, modification et accès</li>
+        <li data-i18n="info_item6">💻 Informations sur le logiciel et l'appareil utilisés</li>
+      </ul>
+    </div>
+
+    <div class="drop-zone" id="drop-zone-clean">
+      <div class="drop-zone-icon">📁</div>
+      <h2 data-i18n="drop_title">Déposez vos fichiers ici</h2>
+      <p data-i18n="drop_desc">ou cliquez pour sélectionner</p>
+      <p style="font-size: 0.9rem;" data-i18n="drop_formats">Tous les formats sont acceptés : Images, PDF, Documents, Vidéos, Audio, etc.</p>
+      <input type="file" id="file-input-clean" multiple style="display: none;">
+    </div>
+
+    <div class="options-container">
+      <h3>⚙️ <span data-i18n="options_title">Options de nettoyage</span></h3>
+      <p style="margin-bottom: 1rem; color: var(--text-secondary);" data-i18n="options_desc">Par défaut, toutes les options sont activées pour un nettoyage maximal</p>
+      <div class="options-grid">
+        <div class="option-item">
+          <input type="checkbox" id="opt-metadata" checked>
+          <div>
+            <label for="opt-metadata" data-i18n="opt_metadata">Supprimer toutes les métadonnées</label>
+            <div class="option-desc" data-i18n="opt_metadata_desc">EXIF, IPTC, XMP, auteur, titre, GPS…</div>
+          </div>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="opt-annotations" checked>
+          <div>
+            <label for="opt-annotations" data-i18n="opt_annotations">Effacer les annotations</label>
+            <div class="option-desc" data-i18n="opt_annotations_desc">Commentaires et notes intégrées</div>
+          </div>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="opt-scripts" checked>
+          <div>
+            <label for="opt-scripts" data-i18n="opt_scripts">Supprimer les scripts cachés</label>
+            <div class="option-desc" data-i18n="opt_scripts_desc">Macros et code embarqué (VBA…)</div>
+          </div>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="opt-history" checked>
+          <div>
+            <label for="opt-history" data-i18n="opt_history">Effacer l'historique</label>
+            <div class="option-desc" data-i18n="opt_history_desc">Dates, versions et révisions</div>
+          </div>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="opt-thumbnails" checked>
+          <div>
+            <label for="opt-thumbnails" data-i18n="opt_thumbnails">Supprimer les miniatures</label>
+            <div class="option-desc" data-i18n="opt_thumbnails_desc">Aperçus intégrés dans les documents</div>
+          </div>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="opt-tracks" checked>
+          <div>
+            <label for="opt-tracks" data-i18n="opt_tracks">Nettoyer les pistes vidéo/audio</label>
+            <div class="option-desc" data-i18n="opt_tracks_desc">Tags ID3, pistes de métadonnées</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="files-list" id="files-list-clean"></div>
+
+    <div style="text-align: center; margin-top: 2rem;">
+      <button type="button" class="btn btn-primary" id="clean-all-btn" style="display: none;" data-i18n="clean_all">🧹 Nettoyer tous les fichiers</button>
+    </div>
+  </div>
+
+  <div class="tab-content" id="view-tab">
+    <div class="info-box">
+      <h3>🔍 <span data-i18n="viewer_title">Visualiseur de métadonnées</span></h3>
+      <p data-i18n="viewer_desc">Explorez les informations cachées dans n'importe quel fichier : images (EXIF/GPS), PDF, Word, Excel, PowerPoint, OpenDocument, MP3, MP4… Découvrez tout ce que vos fichiers savent sur vous !</p>
+    </div>
+
+    <div class="drop-zone" id="drop-zone-view">
+      <div class="drop-zone-icon">🔍</div>
+      <h2 data-i18n="drop_view_title">Déposez un fichier à analyser</h2>
+      <p data-i18n="drop_view_desc">ou cliquez pour sélectionner</p>
+      <input type="file" id="file-input-view" style="display: none;">
+    </div>
+
+    <div class="metadata-viewer" id="metadata-viewer" style="display: none;">
+      <h3>📊 <span data-i18n="metadata_title">Métadonnées détectées</span></h3>
+      <div id="metadata-content"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-content">
+    <a href="https://github.com/anonymousxptdr360/metadata-cleaner" target="_blank" rel="noopener" class="footer-link">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+      </svg>
+      GitHub
+    </a>
+    <a href="https://stopbordo.odoo.com/" target="_blank" rel="noopener" class="footer-link">
+      🌐 <span data-i18n="website">Site Web</span>
+    </a>
+  </div>
+  <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9rem;">© 2026 StopBordo - <span data-i18n="rights">Tous droits réservés</span></p>
+</footer>
+
+<script>
+window.addEventListener('error', function (ev) {
+  window.__mcError = ev.message + (ev.lineno ? ' (ligne ' + ev.lineno + ')' : '');
+  var d = document.getElementById('mc-fatal');
+  if (d && !window.__mcInit) {
+    d.style.display = 'block';
+    d.textContent = '⚠️ Erreur JavaScript : ' + window.__mcError;
+  }
+});
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    if (!window.__mcInit) {
+      var d = document.getElementById('mc-fatal');
+      if (d) {
+        d.style.display = 'block';
+        if (window.__mcError) {
+          d.textContent = '⚠️ Erreur JavaScript : ' + window.__mcError;
+        } else {
+          d.textContent = '⚠️ Le JavaScript ne s\'exécute pas dans cet environnement. Enregistrez le code dans un fichier .html et ouvrez-le directement.';
+        }
+      }
+    }
+  }, 1500);
+});
+</script>
+
+<script>
+var translations = {
+  fr: {
+    app_title: "Metadata Cleaner",
+    theme_light: "Clair", theme_dark: "Sombre", theme_sober: "Sobre",
+    tab_clean: "🧹 Nettoyer", tab_view: "🔍 Visualiser les métadonnées",
+    info_title: "Pourquoi nettoyer vos fichiers ?",
+    info_desc: "Vos fichiers contiennent bien plus que ce que vous voyez ! Les métadonnées peuvent inclure votre position GPS, le nom de l'auteur, l'historique des modifications, les annotations, les scripts cachés et bien plus encore. Même la fonction « Supprimer les détails » de Windows ne supprime pas tout !",
+    info_item1: "📍 Données de localisation (GPS) sur les photos",
+    info_item2: "👤 Informations sur l'auteur et le créateur",
+    info_item3: "📝 Commentaires, annotations et historique",
+    info_item4: "⚠️ Scripts et macros cachés (potentiellement dangereux)",
+    info_item5: "🕒 Dates de création, modification et accès",
+    info_item6: "💻 Informations sur le logiciel et l'appareil utilisés",
+    drop_title: "Déposez vos fichiers ici", drop_desc: "ou cliquez pour sélectionner",
+    drop_formats: "Tous les formats sont acceptés : Images, PDF, Documents, Vidéos, Audio, etc.",
+    options_title: "Options de nettoyage",
+    options_desc: "Par défaut, toutes les options sont activées pour un nettoyage maximal",
+    opt_metadata: "Supprimer toutes les métadonnées", opt_metadata_desc: "EXIF, IPTC, XMP, auteur, titre, GPS…",
+    opt_annotations: "Effacer les annotations", opt_annotations_desc: "Commentaires et notes intégrées",
+    opt_scripts: "Supprimer les scripts cachés", opt_scripts_desc: "Macros et code embarqué (VBA…)",
+    opt_history: "Effacer l'historique", opt_history_desc: "Dates, versions et révisions",
+    opt_thumbnails: "Supprimer les miniatures", opt_thumbnails_desc: "Aperçus intégrés dans les documents",
+    opt_tracks: "Nettoyer les pistes vidéo/audio", opt_tracks_desc: "Tags ID3, pistes de métadonnées",
+    clean_all: "🧹 Nettoyer tous les fichiers",
+    viewer_title: "Visualiseur de métadonnées",
+    viewer_desc: "Explorez les informations cachées dans n'importe quel fichier : images (EXIF/GPS), PDF, Word, Excel, PowerPoint, OpenDocument, MP3, MP4… Découvrez tout ce que vos fichiers savent sur vous !",
+    drop_view_title: "Déposez un fichier à analyser", drop_view_desc: "ou cliquez pour sélectionner",
+    metadata_title: "Métadonnées détectées",
+    website: "Site Web", rights: "Tous droits réservés",
+    clean_success: "✅ Nettoyage réussi ! Le fichier téléchargé est propre.",
+    clean_error: "❌ Erreur lors du nettoyage",
+    clean_limited: "⚠️ Format nettoyé au maximum possible dans un navigateur",
+    delete: "🗑️ Supprimer", btn_clean: "🧹 Nettoyer",
+    analyzing: "⏳ Analyse en cours…",
+    no_metadata: "Aucune métadonnée supplémentaire détectée dans ce fichier.",
+    sec_fileinfo: "📁 Informations du fichier",
+    sec_image: "🖼️ Métadonnées de l'image (EXIF, GPS, XMP, IPTC)",
+    sec_pdf: "📄 Métadonnées PDF",
+    sec_office: "📝 Propriétés du document",
+    sec_audio: "🎵 Tags audio",
+    sec_video: "🎥 Métadonnées vidéo",
+    th_field: "Champ", th_value: "Valeur",
+    fi_name: "Nom", fi_size: "Taille", fi_type: "Type MIME", fi_ext: "Extension", fi_modified: "Dernière modification (système)",
+    binary: "[données binaires]", not_set: "– Non défini –"
+  },
+  en: {
+    app_title: "Metadata Cleaner",
+    theme_light: "Light", theme_dark: "Dark", theme_sober: "Sober",
+    tab_clean: "🧹 Clean", tab_view: "🔍 View metadata",
+    info_title: "Why clean your files?",
+    info_desc: "Your files contain much more than you see! Metadata can include your GPS location, author name, modification history, annotations, hidden scripts and much more. Even Windows' 'Remove Details' function doesn't remove everything!",
+    info_item1: "📍 Location data (GPS) on photos",
+    info_item2: "👤 Author and creator information",
+    info_item3: "📝 Comments, annotations and history",
+    info_item4: "⚠️ Hidden scripts and macros (potentially dangerous)",
+    info_item5: "🕒 Creation, modification and access dates",
+    info_item6: "💻 Software and device information used",
+    drop_title: "Drop your files here", drop_desc: "or click to select",
+    drop_formats: "All formats accepted: Images, PDF, Documents, Videos, Audio, etc.",
+    options_title: "Cleaning options",
+    options_desc: "By default, all options are enabled for maximum cleaning",
+    opt_metadata: "Remove all metadata", opt_metadata_desc: "EXIF, IPTC, XMP, author, title, GPS…",
+    opt_annotations: "Clear annotations", opt_annotations_desc: "Embedded comments and notes",
+    opt_scripts: "Remove hidden scripts", opt_scripts_desc: "Macros and embedded code (VBA…)",
+    opt_history: "Clear history", opt_history_desc: "Dates, versions and revisions",
+    opt_thumbnails: "Remove thumbnails", opt_thumbnails_desc: "Previews embedded in documents",
+    opt_tracks: "Clean video/audio tracks", opt_tracks_desc: "ID3 tags, metadata tracks",
+    clean_all: "🧹 Clean all files",
+    viewer_title: "Metadata viewer",
+    viewer_desc: "Explore hidden information in any file: images (EXIF/GPS), PDF, Word, Excel, PowerPoint, OpenDocument, MP3, MP4… Discover everything your files know about you!",
+    drop_view_title: "Drop a file to analyze", drop_view_desc: "or click to select",
+    metadata_title: "Detected metadata",
+    website: "Website", rights: "All rights reserved",
+    clean_success: "✅ Cleaning successful! The downloaded file is clean.",
+    clean_error: "❌ Error during cleaning",
+    clean_limited: "⚠️ Format cleaned as much as possible in a browser",
+    delete: "🗑️ Delete", btn_clean: "🧹 Clean",
+    analyzing: "⏳ Analyzing…",
+    no_metadata: "No additional metadata detected in this file.",
+    sec_fileinfo: "📁 File information",
+    sec_image: "🖼️ Image metadata (EXIF, GPS, XMP, IPTC)",
+    sec_pdf: "📄 PDF metadata",
+    sec_office: "📝 Document properties",
+    sec_audio: "🎵 Audio tags",
+    sec_video: "🎥 Video metadata",
+    th_field: "Field", th_value: "Value",
+    fi_name: "Name", fi_size: "Size", fi_type: "MIME type", fi_ext: "Extension", fi_modified: "Last modified (system)",
+    binary: "[binary data]", not_set: "– Not Set –"
+  },
+  es: {
+    app_title: "Limpiador de Metadatos",
+    theme_light: "Claro", theme_dark: "Oscuro", theme_sober: "Sobrio",
+    tab_clean: "🧹 Limpiar", tab_view: "🔍 Ver metadatos",
+    info_title: "¿Por qué limpiar tus archivos?",
+    info_desc: "¡Tus archivos contienen mucho más de lo que ves! Los metadatos pueden incluir tu ubicación GPS, nombre del autor, historial de modificaciones, anotaciones, scripts ocultos y mucho más. ¡Incluso la función 'Eliminar detalles' de Windows no lo elimina todo!",
+    info_item1: "📍 Datos de ubicación (GPS) en fotos",
+    info_item2: "👤 Información del autor y creador",
+    info_item3: "📝 Comentarios, anotaciones e historial",
+    info_item4: "⚠️ Scripts y macros ocultos (potencialmente peligrosos)",
+    info_item5: "🕒 Fechas de creación, modificación y acceso",
+    info_item6: "💻 Información del software y dispositivo utilizados",
+    drop_title: "Suelta tus archivos aquí", drop_desc: "o haz clic para seleccionar",
+    drop_formats: "Todos los formatos aceptados: Imágenes, PDF, Documentos, Videos, Audio, etc.",
+    options_title: "Opciones de limpieza",
+    options_desc: "Por defecto, todas las opciones están activadas para una limpieza máxima",
+    opt_metadata: "Eliminar todos los metadatos", opt_metadata_desc: "EXIF, IPTC, XMP, autor, título, GPS…",
+    opt_annotations: "Borrar anotaciones", opt_annotations_desc: "Comentarios y notas integradas",
+    opt_scripts: "Eliminar scripts ocultos", opt_scripts_desc: "Macros y código incrustado (VBA…)",
+    opt_history: "Borrar historial", opt_history_desc: "Fechas, versiones y revisiones",
+    opt_thumbnails: "Eliminar miniaturas", opt_thumbnails_desc: "Vistas previas integradas en documentos",
+    opt_tracks: "Limpiar pistas de video/audio", opt_tracks_desc: "Etiquetas ID3, pistas de metadatos",
+    clean_all: "🧹 Limpiar todos los archivos",
+    viewer_title: "Visor de metadatos",
+    viewer_desc: "¡Explora la información oculta en cualquier archivo: imágenes (EXIF/GPS), PDF, Word, Excel, PowerPoint, OpenDocument, MP3, MP4… Descubre todo lo que tus archivos saben sobre ti!",
+    drop_view_title: "Suelta un archivo para analizar", drop_view_desc: "o haz clic para seleccionar",
+    metadata_title: "Metadatos detectados",
+    website: "Sitio Web", rights: "Todos los derechos reservados",
+    clean_success: "✅ ¡Limpieza exitosa! El archivo descargado está limpio.",
+    clean_error: "❌ Error durante la limpieza",
+    clean_limited: "⚠️ Formato limpiado al máximo posible en un navegador",
+    delete: "🗑️ Eliminar", btn_clean: "🧹 Limpiar",
+    analyzing: "⏳ Analizando…",
+    no_metadata: "No se detectaron metadatos adicionales en este archivo.",
+    sec_fileinfo: "📁 Información del archivo",
+    sec_image: "🖼️ Metadatos de la imagen (EXIF, GPS, XMP, IPTC)",
+    sec_pdf: "📄 Metadatos PDF",
+    sec_office: "📝 Propiedades del documento",
+    sec_audio: "🎵 Etiquetas de audio",
+    sec_video: "🎥 Metadatos de video",
+    th_field: "Campo", th_value: "Valor",
+    fi_name: "Nombre", fi_size: "Tamaño", fi_type: "Tipo MIME", fi_ext: "Extensión", fi_modified: "Última modificación (sistema)",
+    binary: "[datos binarios]", not_set: "– No establecido –"
+  }
+};
+
+var currentLang = 'fr';
+var currentFiles = [];
+var CDN = {
+  exifr: 'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js',
+  pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfjsWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+  pdflib: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'
+};
+var scriptCache = {};
+
+function loadScript(src) {
+  if (!scriptCache[src]) {
+    scriptCache[src] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('CDN inaccessible')); };
+      document.head.appendChild(s);
+    });
+  }
+  return scriptCache[src];
+}
+function locale() {
+  if (currentLang === 'fr') return 'fr-FR';
+  if (currentLang === 'es') return 'es-ES';
+  return 'en-GB';
+}
+function t(key) {
+  return translations[currentLang][key] || key;
+}
+function escapeHtml(s) {
+  return String(s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
+}
+function store(key, value) {
+  try { localStorage.setItem(key, value); } catch (e) {}
+}
+function readStore(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function initTheme() {
+  var saved = readStore('theme');
+  var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var theme = saved || (dark ? 'dark' : 'light');
+  setTheme(theme, false);
+}
+function setTheme(theme, save) {
+  document.body.setAttribute('data-theme', theme);
+  if (save) store('theme', theme);
+  var btns = document.querySelectorAll('.theme-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i].getAttribute('data-theme') === theme);
+  }
+}
+function setLanguage(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  var els = document.querySelectorAll('[data-i18n]');
+  for (var i = 0; i < els.length; i++) {
+    var key = els[i].getAttribute('data-i18n');
+    if (translations[lang][key]) els[i].textContent = translations[lang][key];
+  }
+  var btns = document.querySelectorAll('.lang-btn');
+  for (var j = 0; j < btns.length; j++) {
+    btns[j].classList.toggle('active', btns[j].getAttribute('data-lang') === lang);
+  }
+  store('lang', lang);
+}
+function showToast(message, type) {
+  var toast = document.createElement('div');
+  toast.className = 'toast ' + (type || 'success');
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(function () { toast.remove(); }, 4000);
+}
+function getFileIcon(type, name) {
+  var ext = (name.split('.').pop() || '').toLowerCase();
+  if (type.indexOf('image/') === 0) return '🖼️';
+  if (type.indexOf('video/') === 0) return '🎥';
+  if (type.indexOf('audio/') === 0) return '🎵';
+  if (type.indexOf('pdf') !== -1 || ext === 'pdf') return '📄';
+  if (['doc', 'docx', 'odt', 'rtf', 'txt'].indexOf(ext) !== -1) return '📝';
+  if (['xls', 'xlsx', 'ods', 'csv'].indexOf(ext) !== -1) return '📊';
+  if (['ppt', 'pptx', 'odp'].indexOf(ext) !== -1) return '📑';
+  return '📁';
+}
+function formatFileSize(bytes) {
+  if (bytes === 0) return '0 Bytes';
+  var k = 1024;
+  var sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  var i = Math.floor(Math.log(bytes) / Math.log(k));
+  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+}
+function getOptions() {
+  return {
+    metadata: document.getElementById('opt-metadata').checked,
+    annotations: document.getElementById('opt-annotations').checked,
+    scripts: document.getElementById('opt-scripts').checked,
+    history: document.getElementById('opt-history').checked,
+    thumbnails: document.getElementById('opt-thumbnails').checked,
+    tracks: document.getElementById('opt-tracks').checked
+  };
+}
+function displayMetadata(file) {
+  var viewer = document.getElementById('metadata-viewer');
+  var content = document.getElementById('metadata-content');
+  viewer.style.display = 'block';
+  content.innerHTML = '<p>' + escapeHtml(t('analyzing')) + '</p>';
+  var ext = (file.name.split('.').pop() || '').toLowerCase();
+  var sections = [];
+  sections.push({
+    title: t('sec_fileinfo'),
+    entries: [
+      [t('fi_name'), file.name],
+      [t('fi_size'), formatFileSize(file.size)],
+      [t('fi_type'), file.type || '—'],
+      [t('fi_ext'), '.' + ext],
+      [t('fi_modified'), new Date(file.lastModified).toLocaleString(locale())]
+    ]
+  });
+  var jobs = [];
+  if (file.type.indexOf('image/') === 0 && typeof analyzeImage === 'function') {
+    jobs.push(analyzeImage(file).then(function (entries) {
+      if (entries.length) sections.push({ title: t('sec_image'), entries: entries });
+    }).catch(function () {}));
+  }
+  if ((file.type === 'application/pdf' || ext === 'pdf') && typeof parsePdf === 'function') {
+    jobs.push(parsePdf(file).then(function (entries) {
+      sections.push({ title: t('sec_pdf'), entries: entries });
+    }).catch(function () {}));
+  }
+  if (['docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'pptm', 'odt', 'ods', 'odp', 'epub'].indexOf(ext) !== -1 && typeof parseZipMeta === 'function') {
+    jobs.push(parseZipMeta(file).then(function (entries) {
+      sections.push({ title: t('sec_office'), entries: entries });
+    }).catch(function () {}));
+  }
+  if ((ext === 'mp3' || file.type === 'audio/mpeg') && typeof parseID3 === 'function') {
+    jobs.push(file.arrayBuffer().then(function (buf) {
+      sections.push({ title: t('sec_audio'), entries: parseID3(new Uint8Array(buf)) });
+    }).catch(function () {}));
+  }
+  if (['mp4', 'm4a', 'm4v', 'mov'].indexOf(ext) !== -1 && typeof parseMP4 === 'function') {
+    jobs.push(file.arrayBuffer().then(function (buf) {
+      var r = parseMP4(new Uint8Array(buf));
+      var entries = [];
+      for (var k in r) entries.push([k, r[k]]);
+      sections.push({ title: t('sec_video'), entries: entries });
+    }).catch(function () {}));
+  }
+  Promise.all(jobs).then(function () {
+    var html = '';
+    var any = false;
+    for (var i = 0; i < sections.length; i++) {
+      var sec = sections[i];
+      if (!sec.entries || !sec.entries.length) continue;
+      any = true;
+      html += '<h4>' + escapeHtml(sec.title) + '</h4>';
+      html += '<table class="metadata-table"><thead><tr><th>' + escapeHtml(t('th_field')) + '</th><th>' + escapeHtml(t('th_value')) + '</th></tr></thead><tbody>';
+      for (var j = 0; j < sec.entries.length; j++) {
+        html += '<tr><td>' + escapeHtml(sec.entries[j][0]) + '</td><td>' + escapeHtml(sec.entries[j][1]) + '</td></tr>';
+      }
+      html += '</tbody></table>';
+    }
+    content.innerHTML = any ? html : '<p>' + escapeHtml(t('no_metadata')) + '</p>';
+  });
+}
+function createFileItem(file, index) {
+  var item = document.createElement('div');
+  item.className = 'file-item';
+  var html = '';
+  html += '<div class="file-info">';
+  html += '<div class="file-icon">' + getFileIcon(file.type, file.name) + '</div>';
+  html += '<div class="file-details">';
+  html += '<h4>' + escapeHtml(file.name) + '</h4>';
+  html += '<p>' + formatFileSize(file.size) + ' • ' + escapeHtml(file.type || 'type inconnu') + '</p>';
+  html += '<div class="progress-bar" style="display:none;"><div class="progress-fill" style="width:0%"></div></div>';
+  html += '</div></div>';
+  html += '<div class="file-actions">';
+  html += '<button type="button" class="btn btn-primary" data-action="clean" data-index="' + index + '">' + t('btn_clean') + '</button>';
+  html += '<button type="button" class="btn btn-danger" data-action="delete" data-index="' + index + '">' + t('delete') + '</button>';
+  html += '</div>';
+  item.innerHTML = html;
+  return item;
+}
+function refreshFilesList() {
+  var list = document.getElementById('files-list-clean');
+  list.innerHTML = '';
+  for (var i = 0; i < currentFiles.length; i++) {
+    list.appendChild(createFileItem(currentFiles[i], i));
+  }
+  document.getElementById('clean-all-btn').style.display = currentFiles.length > 0 ? 'inline-flex' : 'none';
+}
+function addFiles(files) {
+  for (var i = 0; i < files.length; i++) currentFiles.push(files[i]);
+  refreshFilesList();
+}
+function cleanFileAtIndex(index) {
+  var file = currentFiles[index];
+  if (!file) return;
+  if (typeof cleanFile !== 'function') {
+    showToast(t('clean_error'), 'error');
+    return;
+  }
+  var items = document.querySelectorAll('#files-list-clean .file-item');
+  var item = items[index];
+  var bar = item ? item.querySelector('.progress-bar') : null;
+  var fill = item ? item.querySelector('.progress-fill') : null;
+  if (bar) bar.style.display = 'block';
+  if (fill) fill.style.width = '50%';
+  try {
+    cleanFile(file, getOptions()).then(function (result) {
+      if (fill) fill.style.width = '100%';
+      setTimeout(function () {
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(result.file);
+        link.download = 'cleaned_' + result.file.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast(result.limited ? t('clean_limited') : t('clean_success'), result.limited ? 'warning' : 'success');
+        if (bar) bar.style.display = 'none';
+        if (fill) fill.style.width = '0%';
+      }, 400);
+    }).catch(function () {
+      showToast(t('clean_error'), 'error');
+      if (bar) bar.style.display = 'none';
+    });
+  } catch (e) {
+    showToast(t('clean_error'), 'error');
+    if (bar) bar.style.display = 'none';
+  }
+}
+function switchTab(btn) {
+  var tabs = document.querySelectorAll('.tab-btn');
+  var contents = document.querySelectorAll('.tab-content');
+  var i;
+  for (i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  for (i = 0; i < contents.length; i++) contents[i].classList.remove('active');
+  btn.classList.add('active');
+  document.getElementById(btn.getAttribute('data-tab') + '-tab').classList.add('active');
+}
+function boot() {
+  try {
+    initTheme();
+    setLanguage(readStore('lang') || 'fr');
+    document.addEventListener('click', function (e) {
+      var el = null;
+      if (e.target.closest) {
+        el = e.target.closest('.tab-btn');
+        if (el) { switchTab(el); return; }
+        el = e.target.closest('.theme-btn');
+        if (el) { setTheme(el.getAttribute('data-theme'), true); return; }
+        el = e.target.closest('.lang-btn');
+        if (el) { setLanguage(el.getAttribute('data-lang')); return; }
+        el = e.target.closest('[data-action]');
+        if (el) {
+          var index = parseInt(el.getAttribute('data-index'), 10);
+          if (el.getAttribute('data-action') === 'clean') cleanFileAtIndex(index);
+          else {
+            currentFiles.splice(index, 1);
+            refreshFilesList();
+          }
+        }
+      }
+    });
+    var dzClean = document.getElementById('drop-zone-clean');
+    var inClean = document.getElementById('file-input-clean');
+    dzClean.addEventListener('click', function () { inClean.click(); });
+    dzClean.addEventListener('dragover', function (e) { e.preventDefault(); dzClean.classList.add('dragover'); });
+    dzClean.addEventListener('dragleave', function () { dzClean.classList.remove('dragover'); });
+    dzClean.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dzClean.classList.remove('dragover');
+      addFiles(Array.prototype.slice.call(e.dataTransfer.files));
+    });
+    inClean.addEventListener('change', function (e) {
+      addFiles(Array.prototype.slice.call(e.target.files));
+      e.target.value = '';
+    });
+    var dzView = document.getElementById('drop-zone-view');
+    var inView = document.getElementById('file-input-view');
+    dzView.addEventListener('click', function () { inView.click(); });
+    dzView.addEventListener('dragover', function (e) { e.preventDefault(); dzView.classList.add('dragover'); });
+    dzView.addEventListener('dragleave', function () { dzView.classList.remove('dragover'); });
+    dzView.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dzView.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) displayMetadata(e.dataTransfer.files[0]);
+    });
+    inView.addEventListener('change', function (e) {
+      if (e.target.files.length > 0) displayMetadata(e.target.files[0]);
+      e.target.value = '';
+    });
+    document.getElementById('clean-all-btn').addEventListener('click', function () {
+      var i = 0;
+      function next() {
+        if (i < currentFiles.length) {
+          cleanFileAtIndex(i);
+          i = i + 1;
+          setTimeout(next, 600);
+        }
+      }
+      next();
+    });
+    window.__mcInit = true;
+  } catch (e) {
+    var d = document.getElementById('mc-fatal');
+    if (d) {
+      d.style.display = 'block';
+      d.textContent = '⚠️ Erreur JavaScript : ' + (e && e.message ? e.message : e);
+    }
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+</script>
+
+<script>
+function analyzeImage(file) {
+  return loadScript(CDN.exifr).then(function () {
+    return window.exifr.parse(file);
+  }).then(function (m) {
+    var out = [];
+    if (m) flattenObj(m, '', out);
+    return out;
+  });
+}
+function flattenObj(obj, prefix, out) {
+  for (var k in obj) {
+    var v = obj[k];
+    var key = prefix ? prefix + '.' + k : k;
+    if (v === null || v === undefined) continue;
+    if (v instanceof Uint8Array) { out.push([key, t('binary')]); continue; }
+    if (v instanceof Date) { out.push([key, v.toLocaleString(locale())]); continue; }
+    if (typeof v === 'object' && !Array.isArray(v)) { flattenObj(v, key, out); continue; }
+    if (Array.isArray(v)) {
+      if (v.length > 20) { out.push([key, v.length + ' items']); }
+      else {
+        var parts = [];
+        for (var i = 0; i < v.length; i++) {
+          parts.push(typeof v[i] === 'object' ? JSON.stringify(v[i]) : v[i]);
+        }
+        out.push([key, parts.join(', ')]);
+      }
+      continue;
+    }
+    out.push([key, v]);
+  }
+}
+function formatPdfDate(v) {
+  if (typeof v !== 'string' || v.indexOf('D:') !== 0) return v;
+  var rest = v.slice(2);
+  var digits = '';
+  var pos = 0;
+  while (pos < rest.length && digits.length < 14) {
+    var c = rest.charAt(pos);
+    if (c >= '0' && c <= '9') { digits += c; pos++; }
+    else break;
+  }
+  if (digits.length < 4) return v;
+  var y = parseInt(digits.substring(0, 4), 10);
+  var mo = digits.length >= 6 ? parseInt(digits.substring(4, 6), 10) : 1;
+  var d = digits.length >= 8 ? parseInt(digits.substring(6, 8), 10) : 1;
+  var h = digits.length >= 10 ? parseInt(digits.substring(8, 10), 10) : 0;
+  var mi = digits.length >= 12 ? parseInt(digits.substring(10, 12), 10) : 0;
+  var se = digits.length >= 14 ? parseInt(digits.substring(12, 14), 10) : 0;
+  var tz = rest.substring(pos);
+  var offsetMs = 0;
+  if (tz.charAt(0) === '+' || tz.charAt(0) === '-') {
+    var sign = tz.charAt(0) === '+' ? 1 : -1;
+    var td = '';
+    for (var i = 1; i < tz.length && td.length < 4; i++) {
+      var tc = tz.charAt(i);
+      if (tc >= '0' && tc <= '9') td += tc;
+    }
+    var oh = td.length >= 2 ? parseInt(td.substring(0, 2), 10) : 0;
+    var om = td.length >= 4 ? parseInt(td.substring(2, 4), 10) : 0;
+    offsetMs = sign * (oh * 60 + om) * 60000;
+  }
+  var utcMs = Date.UTC(y, mo - 1, d, h, mi, se) - offsetMs;
+  return new Date(utcMs).toLocaleString(locale());
+}
+function parsePdf(file) {
+  return loadScript(CDN.pdfjs).then(function () {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfjsWorker;
+    return file.arrayBuffer();
+  }).then(function (buf) {
+    return window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+  }).then(function (pdf) {
+    return pdf.getMetadata().then(function (meta) {
+      var entries = [];
+      var info = meta.info || {};
+      for (var k in info) {
+        var v = info[k];
+        if (v === null || v === undefined || v === '') {
+          entries.push([k, t('not_set')]);
+          continue;
+        }
+        if (k === 'CreationDate' || k === 'ModDate') v = formatPdfDate(v);
+        if (typeof v === 'object') v = JSON.stringify(v);
+        entries.push([k, v]);
+      }
+      if (meta.metadata && meta.metadata.getAll) {
+        var xmp = meta.metadata.getAll();
+        for (var x in xmp) {
+          var xv = xmp[x];
+          if (typeof xv === 'object') xv = JSON.stringify(xv);
+          entries.push(['XMP.' + x, xv]);
+        }
+      }
+      pdf.destroy();
+      return entries;
+    });
+  });
+}
+function xmlText(doc, tag) {
+  var el = doc.getElementsByTagName(tag)[0];
+  if (!el) {
+    var local = tag.indexOf(':') !== -1 ? tag.split(':').pop() : tag;
+    var all = doc.getElementsByTagName('*');
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].localName === local) { el = all[i]; break; }
+    }
+  }
+  return el ? (el.textContent || '').trim() : null;
+}
+function parseZipMeta(file) {
+  return loadScript(CDN.jszip).then(function () {
+    return window.JSZip.loadAsync(file);
+  }).then(function (zip) {
+    var entries = [];
+    var jobs = [];
+    var core = zip.file('docProps/core.xml');
+    if (core) {
+      jobs.push(core.async('string').then(function (s) {
+        var doc = new DOMParser().parseFromString(s, 'text/xml');
+        var tags = ['dc:title', 'dc:creator', 'dc:subject', 'dc:description', 'cp:keywords', 'cp:lastModifiedBy', 'cp:revision', 'cp:category', 'dcterms:created', 'dcterms:modified'];
+        for (var i = 0; i < tags.length; i++) {
+          var v = xmlText(doc, tags[i]);
+          if (v) entries.push([tags[i], v]);
+        }
+      }));
+    }
+    var app = zip.file('docProps/app.xml');
+    if (app) {
+      jobs.push(app.async('string').then(function (s) {
+        var doc = new DOMParser().parseFromString(s, 'text/xml');
+        var tags = ['Application', 'AppVersion', 'Company', 'Manager', 'Template', 'TotalTime', 'Pages', 'Words', 'Characters', 'HyperlinksChanged'];
+        for (var i = 0; i < tags.length; i++) {
+          var v = xmlText(doc, tags[i]);
+          if (v) entries.push([tags[i], v]);
+        }
+      }));
+    }
+    var meta = zip.file('meta.xml');
+    if (meta) {
+      jobs.push(meta.async('string').then(function (s) {
+        var doc = new DOMParser().parseFromString(s, 'text/xml');
+        var tags = ['meta:generator', 'meta:initial-creator', 'dc:creator', 'meta:creation-date', 'dc:date', 'meta:editing-duration', 'meta:editing-cycles', 'meta:document-statistic'];
+        for (var i = 0; i < tags.length; i++) {
+          var el = doc.getElementsByTagName(tags[i])[0];
+          if (!el) continue;
+          if (el.attributes && el.attributes.length) {
+            var parts = [];
+            for (var j = 0; j < el.attributes.length; j++) {
+              parts.push(el.attributes[j].name + '=' + el.attributes[j].value);
+            }
+            entries.push([tags[i], parts.join(', ')]);
+          } else {
+            var v = (el.textContent || '').trim();
+            if (v) entries.push([tags[i], v]);
+          }
+        }
+      }));
+    }
+    if (zip.file('word/vbaProject.bin')) entries.push(['Macros VBA', '⚠️ Présentes']);
+    return Promise.all(jobs).then(function () { return entries; });
+  });
+}
+function decodeID3Text(data) {
+  if (!data.length) return '';
+  var enc = data[0];
+  var body = data.slice(1);
+  var dec;
+  if (enc === 0) dec = new TextDecoder('windows-1252');
+  else if (enc === 1) dec = new TextDecoder('utf-16');
+  else if (enc === 2) dec = new TextDecoder('utf-16be');
+  else dec = new TextDecoder('utf-8');
+  var s = dec.decode(body);
+  return s.split('\u0000').join('').trim();
+}
+function parseID3(u8) {
+  var entries = [];
+  var decoder = new TextDecoder();
+  if (u8.length > 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
+    var ver = u8[3];
+    var size = ((u8[6] & 127) << 21) | ((u8[7] & 127) << 14) | ((u8[8] & 127) << 7) | (u8[9] & 127);
+    entries.push(['ID3v2', 'v2.' + ver + ' (' + size + ' octets)']);
+    var off = 10;
+    var end = Math.min(10 + size, u8.length);
+    var names = { TIT2: 'Titre', TPE1: 'Artiste', TALB: 'Album', TRCK: 'Piste', TDRC: 'Année', TYER: 'Année', TCOM: 'Compositeur', TCON: 'Genre', COMM: 'Commentaire', TPE2: 'Album artiste', TPOS: 'Disque', TPUB: 'Label', TENC: 'Encodé par', TSSE: 'Logiciel', TOPE: 'Artiste original', TCOP: 'Copyright', WOAF: 'URL' };
+    while (off + 10 <= end) {
+      var id = decoder.decode(u8.slice(off, off + 4));
+      if (id.indexOf('\u0000') !== -1) break;
+      var fsize;
+      if (ver === 4) {
+        fsize = ((u8[off + 4] & 127) << 21) | ((u8[off + 5] & 127) << 14) | ((u8[off + 6] & 127) << 7) | (u8[off + 7] & 127);
+      } else {
+        fsize = (u8[off + 4] << 24) | (u8[off + 5] << 16) | (u8[off + 6] << 8) | u8[off + 7];
+      }
+      if (fsize <= 0 || off + 10 + fsize > u8.length) break;
+      var data = u8.slice(off + 10, off + 10 + fsize);
+      if (id === 'APIC') entries.push(['Image de couverture', 'Présente (' + fsize + ' octets)']);
+      else if (names[id]) entries.push([names[id], decodeID3Text(data)]);
+      off += 10 + fsize;
+    }
+  }
+  if (u8.length >= 128) {
+    var tail = u8.slice(u8.length - 128);
+    if (tail[0] === 0x54 && tail[1] === 0x41 && tail[2] === 0x47) {
+      var d = new TextDecoder('windows-1252');
+      entries.push(['ID3v1', 'Présent']);
+      entries.push(['ID3v1.Titre', d.decode(tail.slice(3, 33)).split('\u0000').join('').trim()]);
+      entries.push(['ID3v1.Artiste', d.decode(tail.slice(33, 63)).split('\u0000').join('').trim()]);
+      entries.push(['ID3v1.Album', d.decode(tail.slice(63, 93)).split('\u0000').join('').trim()]);
+      entries.push(['ID3v1.Année', d.decode(tail.slice(93, 97)).split('\u0000').join('').trim()]);
+    }
+  }
+  return entries;
+}
+function parseMP4(u8) {
+  var results = {};
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var names = { '©nam': 'Titre', '©ART': 'Artiste', '©alb': 'Album', '©day': 'Année', '©wrt': 'Compositeur', '©too': 'Logiciel', 'aART': 'Album artiste', '©gen': 'Genre', '©cmt': 'Commentaire', '©lyr': 'Paroles', 'desc': 'Description', 'cprt': 'Copyright', '©grp': 'Groupe' };
+  var decoder = new TextDecoder();
+  function walkIlst(offset, end) {
+    while (offset + 8 <= end) {
+      var size = dv.getUint32(offset);
+      if (size < 8 || offset + size > end) break;
+      var name = String.fromCharCode(u8[offset + 4], u8[offset + 5], u8[offset + 6], u8[offset + 7]);
+      var label = names[name] || name;
+      var p = offset + 8;
+      var innerEnd = offset + size;
+      while (p + 8 <= innerEnd) {
+        var dsize = dv.getUint32(p);
+        if (dsize < 8) break;
+        var dtype = String.fromCharCode(u8[p + 4], u8[p + 5], u8[p + 6], u8[p + 7]);
+        if (dtype === 'data' && dsize >= 16) {
+          if (name === 'covr') results['Image de couverture'] = 'Présente (' + (dsize - 16) + ' octets)';
+          else results[label] = decoder.decode(u8.slice(p + 16, p + dsize)).trim();
+        }
+        p += dsize;
+      }
+      offset += size;
+    }
+  }
+  function walk(offset, end) {
+    while (offset + 8 <= end) {
+      var size = dv.getUint32(offset);
+      var type = String.fromCharCode(u8[offset + 4], u8[offset + 5], u8[offset + 6], u8[offset + 7]);
+      var header = 8;
+      if (size === 1) {
+        size = Number(dv.getBigUint64(offset + 8));
+        header = 16;
+      } else if (size === 0) {
+        size = end - offset;
+      }
+      if (size < 8 || offset + size > end) break;
+      var dataStart = offset + header;
+      var dataEnd = offset + size;
+      if (type === 'moov' || type === 'udta' || type === 'trak' || type === 'mdia') walk(dataStart, dataEnd);
+      else if (type === 'meta') walk(dataStart + 4, dataEnd);
+      else if (type === 'ilst') walkIlst(dataStart, dataEnd);
+      offset += size;
+    }
+  }
+  walk(0, u8.length);
+  return results;
+}
+function cleanImage(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      var isJpg = file.type === 'image/jpeg';
+      canvas.toBlob(function (b) {
+        if (!b) { reject(new Error('blob')); return; }
+        var dot = file.name.lastIndexOf('.');
+        var base = dot > 0 ? file.name.substring(0, dot) : file.name;
+        var name = base + (isJpg ? '.jpg' : '.png');
+        resolve(new File([b], name, { type: isJpg ? 'image/jpeg' : 'image/png' }));
+      }, isJpg ? 'image/jpeg' : 'image/png', 0.92);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('img')); };
+    img.src = url;
+  });
+}
+var CLEAN_CORE = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"></cp:coreProperties>';
+var CLEAN_APP = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"></Properties>';
+var CLEAN_META = '<?xml version="1.0" encoding="UTF-8"?><office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.2"><office:meta></office:meta></office:document-meta>';
+function stripXmlTag(xml, needle) {
+  var out = xml;
+  var loop = true;
+  while (loop) {
+    loop = false;
+    var idx = out.indexOf(needle);
+    if (idx === -1) break;
+    var start = out.lastIndexOf('<', idx);
+    var end = out.indexOf('>', idx);
+    if (start !== -1 && end !== -1 && end > start) {
+      out = out.substring(0, start) + out.substring(end + 1);
+      loop = true;
+    }
+  }
+  return out;
+}
+function cleanZip(file, opts) {
+  return loadScript(CDN.jszip).then(function () {
+    return window.JSZip.loadAsync(file);
+  }).then(function (zip) {
+    if (opts.metadata) {
+      if (zip.file('docProps/core.xml')) zip.file('docProps/core.xml', CLEAN_CORE);
+      if (zip.file('docProps/app.xml')) zip.file('docProps/app.xml', CLEAN_APP);
+      if (zip.file('meta.xml')) zip.file('meta.xml', CLEAN_META);
+    }
+    if (opts.thumbnails) {
+      var thumbs = ['docProps/thumbnail.jpeg', 'docProps/thumbnail.png', 'docProps/thumbnail.gif', 'docProps/thumbnail.emf', 'Thumbnails/thumbnail.png'];
+      for (var i = 0; i < thumbs.length; i++) zip.remove(thumbs[i]);
+    }
+    var scriptsJob = Promise.resolve();
+    if (opts.scripts && zip.file('word/vbaProject.bin')) {
+      zip.remove('word/vbaProject.bin');
+      var ctFile = zip.file('[Content_Types].xml');
+      if (ctFile) {
+        scriptsJob = scriptsJob.then(function () {
+          return ctFile.async('string').then(function (s) {
+            zip.file('[Content_Types].xml', stripXmlTag(s, 'vbaProject'));
+          });
+        });
+      }
+      var relFile = zip.file('word/_rels/document.xml.rels');
+      if (relFile) {
+        scriptsJob = scriptsJob.then(function () {
+          return relFile.async('string').then(function (r) {
+            zip.file('word/_rels/document.xml.rels', stripXmlTag(r, 'vbaProject'));
+          });
+        });
+      }
+    }
+    return scriptsJob.then(function () {
+      return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    });
+  }).then(function (out) {
+    return new File([out], file.name, { type: file.type });
+  });
+}
+function cleanPdf(file, opts) {
+  return loadScript(CDN.pdflib).then(function () {
+    return file.arrayBuffer();
+  }).then(function (buf) {
+    return window.PDFLib.PDFDocument.load(new Uint8Array(buf), { updateMetadata: false, ignoreEncryption: true });
+  }).then(function (doc) {
+    var infoRef = doc.context.trailerInfo.Info;
+    var infoDict = null;
+    if (infoRef) infoDict = doc.context.lookup(infoRef);
+    if (opts.metadata) {
+      if (infoDict) {
+        var keys = ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer'];
+        for (var i = 0; i < keys.length; i++) {
+          infoDict.delete(window.PDFLib.PDFName.of(keys[i]));
+        }
+      }
+      try { doc.catalog.delete(window.PDFLib.PDFName.of('Metadata')); } catch (e) {}
+    }
+    if (opts.history && infoDict) {
+      infoDict.delete(window.PDFLib.PDFName.of('CreationDate'));
+      infoDict.delete(window.PDFLib.PDFName.of('ModDate'));
+    }
+    return doc.save();
+  }).then(function (out) {
+    return new File([out], file.name, { type: 'application/pdf' });
+  });
+}
+function cleanMp3(file) {
+  return file.arrayBuffer().then(function (buf) {
+    var u8 = new Uint8Array(buf);
+    var start = 0;
+    if (u8.length > 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
+      var size = ((u8[6] & 127) << 21) | ((u8[7] & 127) << 14) | ((u8[8] & 127) << 7) | (u8[9] & 127);
+      start = 10 + size + ((u8[5] & 16) ? 10 : 0);
+    }
+    var end = u8.length;
+    if (end - start > 128) {
+      var tail = u8.slice(end - 128, end - 125);
+      if (tail[0] === 0x54 && tail[1] === 0x41 && tail[2] === 0x47) end -= 128;
+    }
+    return new File([u8.slice(start, end)], file.name, { type: file.type });
+  });
+}
+function cleanFile(file, opts) {
+  var ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (file.type.indexOf('image/') === 0) {
+    return cleanImage(file).then(function (f) { return { file: f, limited: false }; });
+  }
+  if (file.type === 'application/pdf' || ext === 'pdf') {
+    return cleanPdf(file, opts).then(function (f) { return { file: f, limited: false }; });
+  }
+  if (['docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'pptm', 'odt', 'ods', 'odp'].indexOf(ext) !== -1) {
+    return cleanZip(file, opts).then(function (f) { return { file: f, limited: false }; });
+  }
+  if (ext === 'mp3' || file.type === 'audio/mpeg') {
+    return cleanMp3(file).then(function (f) { return { file: f, limited: false }; });
+  }
+  return Promise.resolve({ file: file, limited: true });
+}
+</script>
+
+</body>
+</html>
